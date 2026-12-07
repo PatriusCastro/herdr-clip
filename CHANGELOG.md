@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- **macOS + Ghostty.** Ctrl+V attaches, Ctrl+B then I previews. The preview is drawn with the kitty graphics protocol, so it's sharp. Uses only built-in macOS tools. `install.sh` mirrors `install.ps1`.
+- **Ctrl-click a chip to preview it** (herdr 0.9.0+, `FORCE_HYPERLINK=1` for Claude Code). This works for sent chips and for images attached without herdr-clip, because it reads Claude Code's own copy.
+- Docs: corrected the Phase 0 note. Claude Code does write pasted images to disk at paste time.
+
 ## 0.1.0 (2026-12-07)
 
 First release. Windows only.

@@ -1,30 +1,81 @@
 id = "herdr-clip"
 name = "herdr-clip"
-version = "0.1.0"
+version = "0.2.0"
 min_herdr_version = "0.8.0"
-description = "Paste clipboard images into Claude Code panes as [Image #N] attachments"
-platforms = ["windows"]
+description = "Paste clipboard images into Claude Code panes as [Image #N] attachments, and preview them"
+platforms = ["windows", "macos"]
 
-# Binds the keys in herdr's config.toml during `herdr plugin install` (and re-runs on update, keeping custom keys).
+# Action ids must be unique across platforms, so the macOS entries carry a mac- prefix.
+# Each platform's install script binds its own keys during `herdr plugin install` (and re-runs on update, keeping custom keys).
+
+# ---- Windows ----
 [[build]]
+platforms = ["windows"]
 command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "install.ps1", "-NoLink"]
 
 [[actions]]
 id = "paste"
 title = "Paste clipboard image"
+platforms = ["windows"]
 contexts = ["pane"]
 command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File", "paste.ps1"]
 
 [[actions]]
 id = "preview"
 title = "Preview last pasted image"
+platforms = ["windows"]
 contexts = ["pane"]
 command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "preview.ps1"]
 
 [[panes]]
 id = "view"
 title = "herdr-clip preview"
+platforms = ["windows"]
 placement = "popup"
 width = "90%"
 height = "90%"
 command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "view.ps1"]
+
+# Ctrl-click on an [Image #N] chip. Claude Code links the chip to its own copy of the image
+# when hyperlinks are on (FORCE_HYPERLINK=1); herdr routes file:// clicks to handlers from 0.9.0.
+[[link_handlers]]
+id = "chip"
+title = "Preview pasted image"
+platforms = ["windows"]
+pattern = '(?i)^file:.*/claude/[^/]+/[^/]+/images/[0-9]+\.png$'
+action = "preview"
+
+# ---- macOS ----
+[[build]]
+platforms = ["macos"]
+command = ["bash", "install.sh", "--no-link"]
+
+[[actions]]
+id = "mac-paste"
+title = "Paste clipboard image"
+platforms = ["macos"]
+contexts = ["pane"]
+command = ["bash", "clip.sh", "paste"]
+
+[[actions]]
+id = "mac-preview"
+title = "Preview last pasted image"
+platforms = ["macos"]
+contexts = ["pane"]
+command = ["bash", "clip.sh", "preview"]
+
+[[panes]]
+id = "mac-view"
+title = "herdr-clip preview"
+platforms = ["macos"]
+placement = "popup"
+width = "90%"
+height = "90%"
+command = ["bash", "clip.sh", "view"]
+
+[[link_handlers]]
+id = "mac-chip"
+title = "Preview pasted image"
+platforms = ["macos"]
+pattern = '^file:.*/claude/[^/]+/[^/]+/images/[0-9]+\.png$'
+action = "mac-preview"

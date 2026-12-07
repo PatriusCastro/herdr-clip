@@ -19,10 +19,15 @@
 **Decision: Path B.** The action checks that the clipboard holds an image, saves a copy, then runs `herdr pane send-keys <focused_pane_id> alt+v`.
 
 ## Where pasted images live
-- **Not on disk as files.** Claude Code keeps a paste in memory until you submit. It then writes it inline as base64 in `~/.claude/projects/<cwd-slug>/<session>.jsonl` (`message.content[].type=="image"`, plus `imagePasteIds:[n]`). No image cache directory exists.
-- So the preview cannot rely on Claude Code for an image that has not been submitted yet.
+> **Correction (Phase 5):** the first version of this note said pasted images were not on disk. That was wrong: the Phase 0 search covered only `~/.claude`, and the search of the temp folder timed out.
 
-**Decision:** the paste action saves its own PNG to `$HERDR_PLUGIN_STATE_DIR/<pane>/<timestamp>.png`, and the preview reads from there. This also removes the "storage path changes between versions" risk.
+- **At paste time**, Claude Code writes `<temp>/claude/<project-hash>/<session-id>/images/<N>.png`, where `N` is the chip number. On Windows, `<temp>` is `%LOCALAPPDATA%\Temp`.
+- **On submit**, the image is also written inline as base64 in `~/.claude/projects/<cwd-slug>/<session>.jsonl` (`imagePasteIds:[n]`).
+- When Claude Code thinks the terminal supports hyperlinks, the chip is an OSC 8 `file://` link to that PNG. Inside herdr, `TERM_PROGRAM` is empty, so this needs `FORCE_HYPERLINK=1`.
+- herdr exposes no Claude session id per pane, so a key press can't locate `<session-id>`. A Ctrl-click hands over the path directly.
+- Known upstream caveat: anthropics/claude-code#113297. Two processes on one session can overwrite `<N>.png`.
+
+**Decision (unchanged):** the paste action keeps its own PNG copy at `$HERDR_PLUGIN_STATE_DIR/<pane>/<timestamp>-n<N>.png` for the keyboard preview. The Ctrl-click preview reads Claude Code's file.
 
 ## What the plugin API allows (checked against 0.8.0, not just the docs)
 - The manifest `herdr-plugin.toml` takes `id, name, version, min_herdr_version, platforms`, plus `[[actions]]` and `[[panes]]`. `herdr plugin link <dir>` works.
