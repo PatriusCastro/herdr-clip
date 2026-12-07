@@ -1,0 +1,30 @@
+id = "herdr-clip"
+name = "herdr-clip"
+version = "0.1.0"
+min_herdr_version = "0.8.0"
+description = "Paste clipboard images into Claude Code panes as [Image #N] attachments"
+platforms = ["windows"]
+
+# Binds the keys in herdr's config.toml during `herdr plugin install` (and re-runs on update, keeping custom keys).
+[[build]]
+command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "install.ps1", "-NoLink"]
+
+[[actions]]
+id = "paste"
+title = "Paste clipboard image"
+contexts = ["pane"]
+command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File", "paste.ps1"]
+
+[[actions]]
+id = "preview"
+title = "Preview last pasted image"
+contexts = ["pane"]
+command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "preview.ps1"]
+
+[[panes]]
+id = "view"
+title = "herdr-clip preview"
+placement = "popup"
+width = "90%"
+height = "90%"
+command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "view.ps1"]
