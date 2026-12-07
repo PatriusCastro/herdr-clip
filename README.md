@@ -1,43 +1,95 @@
 # herdr-clip
 
-Paste a clipboard image into a Claude Code pane in [herdr](https://herdr.dev) as a real `[Image #N]` attachment, and preview it without leaving the terminal. Works on Windows (Windows Terminal) and macOS (Ghostty).
+**Paste images into Claude Code from inside [herdr](https://herdr.dev), and see what you attached before you hit Enter.**
 
-| | Windows | macOS |
-|---|---|---|
-| Attach the clipboard image to the focused Claude Code pane (other panes get the key unchanged) | **Alt+V** | **Ctrl+V** |
-| Preview the newest image you pasted in this pane | **Alt+Shift+V** | **Ctrl+B**, then **I** |
-| Preview a specific image | Select `[Image #2]`, then the preview key | same |
-| Preview by clicking the chip (setup below) | **Ctrl+click** `[Image #N]` | **Ctrl+click** `[Image #N]` |
-| In the preview: open the full image in the system viewer | **o** | **o** |
-| Close the preview | any other key | any other key |
+![version](https://img.shields.io/badge/version-0.2.0-blue) ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-lightgrey) ![license](https://img.shields.io/badge/license-MIT-green)
 
-The Windows preview is drawn with coloured half-block characters: low resolution, and small text is unreadable (press **o**). On macOS the preview uses the kitty graphics protocol, so Ghostty shows the image sharp.
+You copy a screenshot, paste it into Claude Code, and get `[Image #1]`. Then you wonder: was that the right screenshot? herdr-clip makes both steps one key each:
 
-The macOS preview key is two keystrokes because Ghostty sends Option as a symbol by default, so Alt shortcuts don't reach herdr. If you set `macos-option-as-alt = true` in Ghostty, you can use `--preview-key alt+shift+v` instead (see Install).
+- **Paste:** copy any image, press one key, and it lands in the focused Claude Code pane as a real `[Image #N]` attachment.
+- **Preview:** press another key, or Ctrl-click the chip, and the image pops up over your panes. Close it and you're back where you were.
 
-## Requirements
+Failures always tell you why. Copied a link instead of the image? You get a toast saying so, not silence.
 
-- **Windows:** Windows 10 or 11, with Windows PowerShell 5.1 (built in)
-- **macOS:** any recent macOS. Only built-in tools are used (`osascript`, `sips`, `plutil`). The preview needs a terminal with kitty graphics: Ghostty, kitty or WezTerm.
-- herdr 0.8.0 or newer (0.9.0 or newer for Ctrl-click)
-- Claude Code running inside a herdr pane
-
-## Install
+## Quick start
 
 ```sh
 herdr plugin install PatriusCastro/herdr-clip
 ```
 
-herdr shows the build command it is about to run (`install.ps1 -NoLink` on Windows, `install.sh --no-link` on macOS). After you confirm, that script:
+Confirm the prompt and you're done: the keys are bound for you. To try it:
 
-1. checks the requirements above and stops with a `MISSING` line for each one that isn't met;
-2. backs up herdr's `config.toml` next to itself (`config.toml.<timestamp>.bak`);
-3. adds a block marked `# >>> herdr-clip >>>`, which binds the two keys and turns on herdr's in-app toasts (only if you haven't configured toasts yourself), so failures are reported;
-4. reloads herdr's config.
+1. Right-click any image in your browser and choose **Copy image**.
+2. In a herdr pane running Claude Code, press **Alt+V** (Windows) or **Ctrl+V** (macOS). `[Image #1]` appears.
+3. Press **Alt+Shift+V** (Windows) or **Ctrl+B, then I** (macOS) to see it.
 
-To update, run `herdr plugin update herdr-clip` (herdr 0.9+) or the install command again (herdr 0.8). Either way the script runs again and keeps your keys.
+## Keys
 
-**Other keys:** run the script from the plugin folder (`herdr plugin list` shows the path):
+| What | Windows | macOS |
+|---|---|---|
+| Paste the clipboard image | **Alt+V** | **Ctrl+V** |
+| Preview the latest image | **Alt+Shift+V** | **Ctrl+B**, then **I** |
+| Preview a specific image | select `[Image #2]`, then the preview key | same |
+| Preview by clicking | **Ctrl+click** `[Image #N]` ([setup](#ctrl-click-a-chip)) | same |
+| Open full size in the system viewer | **o** in the preview | **o** in the preview |
+| Close the preview | any other key | any other key |
+
+In panes that aren't running Claude Code, the paste key passes through unchanged, so nothing else breaks.
+
+**What the preview looks like:**
+- **macOS (Ghostty, kitty, WezTerm):** a sharp image, drawn with the kitty graphics protocol.
+- **Windows Terminal:** coloured block characters. Good enough to tell screenshots apart, too coarse to read small text. Press **o** for full size.
+
+> [!TIP]
+> **On macOS, why two keys for preview?** Ghostty types Option+key as a symbol (√, ∫, …) by default, so Alt shortcuts never reach herdr. If you set `macos-option-as-alt = true` in Ghostty, you can switch to Alt+Shift+V. See **Custom keys** under [More](#more).
+
+## Ctrl-click a chip
+
+Want to click `[Image #N]` instead of pressing a key? This also works for images you've already sent, and for images attached without herdr-clip.
+
+1. **Update herdr** to 0.9.0 or newer: `herdr update`.
+2. **Turn on links in Claude Code** by adding this to `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`). If you already have an `env` block, add the line to it:
+
+   ```json
+   { "env": { "FORCE_HYPERLINK": "1" } }
+   ```
+
+3. **Restart Claude Code** in its pane, then Ctrl-click any chip.
+
+<details>
+<summary><b>Why is this needed?</b></summary>
+
+Claude Code makes each chip a link to its own copy of the image, but only when it thinks the terminal supports links. Inside herdr it can't tell, so `FORCE_HYPERLINK` tells it. herdr versions before 0.9.0 don't pass `file://` clicks to plugins.
+</details>
+
+## Requirements
+
+| | |
+|---|---|
+| **Windows** | Windows 10 or 11 with Windows PowerShell 5.1 (built in) |
+| **macOS** | Built-in tools only (`osascript`, `sips`, `plutil`). The sharp preview needs Ghostty, kitty or WezTerm. |
+| **herdr** | 0.8.0 or newer (0.9.0+ for Ctrl-click) |
+| **Claude Code** | Running inside a herdr pane |
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| **Windows:** Ctrl+V doesn't paste images | Use **Alt+V**. On Windows that's Claude Code's image-paste key; Windows Terminal takes Ctrl+V for pasting text. |
+| "Clipboard has no image" | You copied a link, not the image. Right-click the image and choose **Copy image**. |
+| No toasts at all | You already had a `[ui.toast]` section in herdr's config, so the installer left it alone. Set `delivery = "herdr"` in it. |
+| "Image #N was not pasted with herdr-clip" | That image was attached another way (for example drag-and-drop). Ctrl-click the chip instead. |
+| Preview shows the wrong image | Two pastes within about a second can end up with the same number. Paste one at a time. |
+| **macOS:** preview popup is blank | Your terminal doesn't support kitty graphics. Press **o** to open the image in Preview. |
+| Ctrl-click does nothing | Check herdr is 0.9.0+, `FORCE_HYPERLINK` is set, and Claude Code was restarted. |
+| Keys do nothing at all | Run `herdr config check`, then `herdr plugin log list` to see the last error. |
+
+## More
+
+<details>
+<summary><b>Custom keys</b></summary>
+
+Run the install script from the plugin folder (`herdr plugin list` shows where it is):
 
 ```powershell
 # Windows
@@ -49,23 +101,30 @@ powershell -ExecutionPolicy Bypass -File <plugin folder>\install.ps1 -Key alt+p 
 bash <plugin folder>/install.sh --key ctrl+v --preview-key alt+shift+v
 ```
 
-**From a clone** (for working on the plugin itself): run the same script in the clone without options. It links the folder instead of installing from GitHub.
+Your keys are kept when you update.
+</details>
 
-### Ctrl-click on the chip (optional)
+<details>
+<summary><b>What the installer changes</b></summary>
 
-Claude Code turns `[Image #N]` into a link to its own copy of the image, but only when it believes the terminal supports links. Inside herdr it can't tell, so turn links on yourself. Then Ctrl-click any chip, sent or not, to preview it.
+During `herdr plugin install`, herdr shows you the build command (`install.ps1 -NoLink` on Windows, `install.sh --no-link` on macOS) and runs it once you confirm. The script:
 
-1. Update herdr to 0.9.0 or newer (`herdr update`). Older versions don't pass `file://` clicks to plugins.
-2. Add this to `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`):
+1. checks the requirements, and stops with a `MISSING` line for each one that isn't met;
+2. backs up herdr's `config.toml` to `config.toml.<timestamp>.bak`;
+3. adds one block marked `# >>> herdr-clip >>>` that binds the two keys, and turns on herdr's in-app toasts if you haven't configured toasts yourself;
+4. reloads herdr's config.
 
-   ```json
-   { "env": { "FORCE_HYPERLINK": "1" } }
-   ```
+Nothing outside that marked block is touched.
+</details>
 
-   Merge `"FORCE_HYPERLINK": "1"` into the existing `env` object if you already have one.
-3. Restart Claude Code in its pane.
+<details>
+<summary><b>Update</b></summary>
 
-## Uninstall
+Run `herdr plugin update herdr-clip` (herdr 0.9+), or run the install command again (herdr 0.8). Either way the install script runs again and keeps your keys.
+</details>
+
+<details>
+<summary><b>Uninstall</b></summary>
 
 ```powershell
 # Windows
@@ -79,35 +138,49 @@ bash <plugin folder>/install.sh --uninstall
 herdr plugin uninstall herdr-clip
 ```
 
-The first command removes the marked block and reloads herdr; the second removes the plugin. Backup files stay where they are. If you installed from a clone, the first command also unlinks it, and you can skip the second.
+The first command removes the marked block from herdr's config; the second removes the plugin. Your backups stay. If you installed from a clone, the first command also unlinks it, and you can skip the second.
+</details>
 
-## Configuration
+<details>
+<summary><b>Configuration</b></summary>
 
-Optional `config.json` in the plugin's config folder (`herdr plugin config-dir herdr-clip` prints it):
+herdr-clip keeps its own copy of each image you paste, so the preview works before you send. Old copies are cleaned up on the next paste. To change how long they're kept, create `config.json` in the plugin's config folder (`herdr plugin config-dir herdr-clip` prints the path):
 
 ```json
 { "keep_days": 7 }
 ```
 
-herdr-clip keeps its own copy of each image you paste, for the preview. Copies older than `keep_days` are deleted on the next paste; `0` keeps them forever.
+`0` keeps them forever.
+</details>
 
-## Troubleshooting
+<details>
+<summary><b>Working on the plugin</b></summary>
 
-| Symptom | Cause and fix |
-|---|---|
-| Windows: Ctrl+V does nothing for images | On Windows, Claude Code's image-paste key is Alt+V. Ctrl+V is taken by Windows Terminal for pasting text. |
-| Toast: "Clipboard has no image" | Copy the image itself, not a link to it. In a browser, right-click the image and choose **Copy image**. |
-| No toasts at all | You already had a `[ui.toast]` section, so the installer left it alone. Set `delivery = "herdr"` in it. |
-| Toast: "Image #N was not pasted with herdr-clip" | That image was attached some other way (drag-and-drop, or before install). Ctrl-click the chip instead; that reads Claude Code's own copy. |
-| Preview shows the wrong image | Selections match by chip number within this pane. If you pasted twice within about a second, both copies can get the same number. Paste one at a time. |
-| macOS: the preview popup is blank | Your terminal doesn't support kitty graphics, or herdr isn't passing them through. Press **o** to open the image in Preview. |
-| Ctrl-click on a chip does nothing | Check herdr is 0.9.0 or newer, `FORCE_HYPERLINK` is set as above, and Claude Code was restarted. |
-| Keys do nothing | Run `herdr config check`, then `herdr plugin log list` to see the last action's error. |
+Clone the repo and run `install.ps1` (Windows) or `bash install.sh` (macOS) inside it, with no options. That links your clone instead of installing from GitHub, so your edits take effect immediately.
+</details>
 
 ## How it works
 
-On the paste key, herdr-clip checks that the clipboard holds an image, sends Claude Code's own paste key to the pane, reads the new chip number from the screen, and saves a PNG copy named after that number. The keyboard preview reads those copies.
+```mermaid
+sequenceDiagram
+    participant You
+    participant P as herdr-clip
+    participant C as Claude Code pane
+    You->>P: paste key
+    P->>P: clipboard has an image?
+    P->>C: Claude Code's own paste key
+    C-->>P: chip N appears on screen
+    P->>P: save a copy named N
+    You->>P: preview key (or select chip N)
+    P-->>You: popup with copy N
+```
 
-Claude Code also saves each pasted image itself, under `<temp>/claude/<project>/<session>/images/<N>.png`. But herdr can't tell the plugin which session a pane runs, so the keyboard preview can't find that folder. A Ctrl-click hands over the exact file, so the click preview uses Claude Code's copy directly.
+herdr-clip doesn't paste the image itself: it presses Claude Code's own paste key for you, so the attachment is exactly what Claude Code would make. It then reads the new chip number off the screen and keeps a copy under that number for the keyboard preview.
 
-Design notes are in [docs/phase0.md](docs/phase0.md).
+A Ctrl-click doesn't need that copy. The chip link points at the file Claude Code saved itself, so the preview opens that file directly.
+
+Design notes are in [docs/phase0.md](docs/phase0.md). Requests to herdr and Claude Code that would make the plugin simpler are drafted in [docs/upstream-requests.md](docs/upstream-requests.md).
+
+## License
+
+[MIT](LICENSE)
