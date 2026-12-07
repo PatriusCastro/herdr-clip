@@ -35,7 +35,7 @@ herdr shows the build command it is about to run (`install.ps1 -NoLink` on Windo
 3. adds a block marked `# >>> herdr-clip >>>`, which binds the two keys and turns on herdr's in-app toasts (only if you haven't configured toasts yourself), so failures are reported;
 4. reloads herdr's config.
 
-Updating with `herdr plugin update herdr-clip` runs the same script again and keeps your keys.
+To update, run `herdr plugin update herdr-clip` (herdr 0.9+) or the install command again (herdr 0.8). Either way the script runs again and keeps your keys.
 
 **Other keys:** run the script from the plugin folder (`herdr plugin list` shows the path):
 
